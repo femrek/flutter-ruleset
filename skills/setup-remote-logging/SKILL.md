@@ -1,16 +1,17 @@
 ---
-trigger: model_decision
-description: "When setting up, initializing, or modifying application logging, AppInit, or logger DI"
+name: setup-remote-logging
+description: >-
+  Setup and initialization runbook for flutter_remote_logging, including AppEnv
+  variables, LoggerNetworkInvoker, @preResolve DI registration, strict startup
+  order in main.dart/AppInit, and detached local-only loggers. Use this skill
+  when setting up, initializing, or modifying application logging or AppInit.
 ---
-> **Suggested Antigravity activation:** Model Decision — `when configuring, initializing, or modifying application logging, AppInit, or logger DI`. Set this in the Customizations panel for this rule file.
 
----
-
-## 17. Logger Initialization & Architecture (`flutter_remote_logging`)
+# Logger Initialization & Architecture (`flutter_remote_logging`)
 
 This guide covers the initialization pipeline, dependency injection wiring, and environment configuration for `flutter_remote_logging`.
 
-### 1. Related Environment Variables (`AppEnv`)
+## 1. Related Environment Variables (`AppEnv`)
 
 Logging configuration is exposed through the abstract `AppEnv` interface in `lib/config/env/app_env.dart` and implemented per environment (`dev_env.dart`, `prod_env.dart`) via `envied`:
 
@@ -23,17 +24,17 @@ Remote forwarding is controlled by the persisted user setting `AppSettings.allow
 
 ---
 
-### 2. Network Invoker for Logging (`LoggerNetworkInvoker`)
+## 2. Network Invoker for Logging (`LoggerNetworkInvoker`)
 
 Located in `lib/data/network/invoker/logger_network_invoker.dart`:
 - Annotated with `@singleton`.
 - Extends `DioNetworkInvoker with LoggerMixin<LoggerNetworkInvoker>`.
-- Injects a dedicated `Dio` configured with `baseUrl: appEnv.loggerServerUrl` and app local logger (prevent log loop when a network error occurred).
+- Injects a dedicated `Dio` configured with `baseUrl: appEnv.loggerServerUrl` and app local logger (to prevent a log loop when a network error occurs).
 - Operates independently from the primary business API client to prevent logging traffic from interfering with business requests.
 
 ---
 
-### 3. Logging Repository & Injectable Registration (`LoggingRepositoryImpl`)
+## 3. Logging Repository & Injectable Registration (`LoggingRepositoryImpl`)
 
 Located in `lib/domain/repositories/logging_repository.dart` and `lib/data/repositories/logging_repository_impl.dart`:
 
@@ -70,7 +71,7 @@ class LoggingRepositoryImpl implements LoggingRepository {
 
 ---
 
-### 4. Strict Startup Initialization Order
+## 4. Strict Startup Initialization Order
 
 The application startup sequence in `lib/main.dart` and `lib/config/app_init.dart` must strictly follow this order:
 
@@ -91,7 +92,7 @@ The application startup sequence in `lib/main.dart` and `lib/config/app_init.dar
      GetIt resolves dependencies in order:
      1. `AppEnv` (compile-time env values)
      2. `LoggerNetworkInvoker` (logger HTTP client)
-     3. `initRemoteLogging` (waited via `@preResolve`, starts forwarding via `logger.start(invoker)`, registers `RemoteLogging`)
+     3. `LoggingRepository` (waited via `@preResolve`, initializes remote or local logging)
    - **Step 4b — Framework Error Hook (`lib/config/app_init.dart`)**:
      Redirect all Flutter framework errors to the logger:
      ```dart
@@ -107,9 +108,9 @@ The application startup sequence in `lib/main.dart` and `lib/config/app_init.dar
 
 ---
 
-### 5. Local-Only Loggers (`lib/utils/loggers.dart`)
+## 5. Local-Only Loggers (`lib/utils/loggers.dart`)
 
-For internal components that must **never** forward logs to the remote server, the app provides detached local loggers configured in `lib/utils/loggers.dart`:
+For internal components that must **never** forward logs to the remote server, provide detached local loggers in `lib/utils/loggers.dart`:
 
 ```dart
 final Logger appLocalLogger = AppLocalLogger._new().log;
@@ -131,10 +132,7 @@ final class AppLocalLogger {
 }
 ```
 
-> Create a dedicated logger for LoggerNetworkInvoker that does not send logs to server in loop.
-
-#### Why and When to Use Local-Only Loggers:
-1. **Preventing Infinite Loops**: `loggerNetworkInvokerLogger` is detached so that the HTTP client transmitting remote log batches never sends its own internal network logs back into the remote logger pipeline.
-2. **Local-Only Diagnostics**: Use `appLocalLogger` whenever output should strictly stay in the developer console (e.g. verbose transport diagnostics, local-only debugging) without being transmitted across the network or consuming remote log ingestion bandwidth.
-3. **Detached Mechanics**: `Logger.detached(...)` disconnects the logger from the root hierarchy, meaning `RemoteLogging`'s listeners will not receive records emitted to it. Instead, `_printRecord` prints formatted timestamps, padded levels, errors, and stack traces directly to the console.
-
+### Why and When to Use Local-Only Loggers:
+1. **Preventing Infinite Loops**: `LoggerNetworkInvoker` uses a detached logger so the HTTP client transmitting remote log batches never sends its own internal network logs back into the remote logger pipeline.
+2. **Local-Only Diagnostics**: Use `appLocalLogger` whenever output should strictly stay in the developer console (e.g. verbose transport diagnostics) without being transmitted over the network.
+3. **Detached Mechanics**: `Logger.detached(...)` disconnects the logger from the root hierarchy so `RemoteLogging`'s listeners do not receive records emitted to it.

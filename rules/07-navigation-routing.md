@@ -10,7 +10,7 @@ globs: "lib/routing/**"
 
 1. **Annotate Screens**: Annotate screen widgets with `@RoutePage()`.
 2. **Type-Safe Routing**: Navigate using generated route objects (`context.router.push(FeatureRoute())`).
-3. **Route Guards depend on Domain Use Cases, not Data**: Guards (e.g. `AuthGuard`) live in `lib/routing/guards/` and inject **domain use cases** (e.g. `CheckLocalAuthStatusUseCase`), never repositories or data layer services directly. This keeps routing consistent with Golden Rule 1 and UseCase encapsulation. See `18-auth-setup.md` for complete authentication architecture.
+3. **Route Guards depend on Domain Use Cases, not Data**: Guards (e.g. `AuthGuard`) live in `lib/routing/guards/` and inject **domain use cases** (e.g. `CheckLocalAuthStatusUseCase`), never repositories or data layer services directly. This keeps routing consistent with Golden Rule 1 and UseCase encapsulation. See the `setup-jwt-auth` skill for complete authentication architecture.
 
 ```dart
 // lib/domain/use_cases/auth/check_local_auth_status_use_case.dart

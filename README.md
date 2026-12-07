@@ -1,8 +1,8 @@
-# Flutter Architecture & Coding Rules
+# Flutter Architecture & Coding Ruleset
 
-A modular Flutter Clean Architecture ruleset for AI coding agents (built for Antigravity's `.agents/rules/` with progressive disclosure, and easy to adapt for Cursor, Windsurf, or Claude Code).
+A modular Flutter Clean Architecture ruleset and skill pack for AI coding agents (built for Antigravity's `.agents/rules/` and `.agents/skills/` with progressive disclosure, and easy to adapt for Cursor, Windsurf, or Claude Code).
 
-Instead of one monolithic prompt file, rules are split by topic and scoped with frontmatter (`always_on`, `glob`, `model_decision`) so the agent only loads what is relevant to the files it is editing.
+Passive coding constraints live in `rules/` (scoped with `always_on`, `glob`, or `model_decision` frontmatter), while multi-step workflows and setup runbooks live in `skills/` so they are loaded only on demand.
 
 ## Reference Stack
 
@@ -15,19 +15,21 @@ Instead of one monolithic prompt file, rules are split by topic and scoped with 
 
 ## Usage
 
-Copy the `rules/` files into your Flutter project's `.agents/rules/` directory:
+Copy `rules/` and `skills/` into your Flutter project's `.agents/` directory:
 
 ```bash
-mkdir -p .agents/rules
+mkdir -p .agents/rules .agents/skills
 cp rules/*.md .agents/rules/
+cp -r skills/* .agents/skills/
 ```
 
-Each file includes YAML frontmatter (`trigger`, `globs`, `description`) so Antigravity automatically applies:
-- **Always On** (`01`, `13`, `16`) — lightweight cross-cutting constraints loaded every session.
-- **Glob** — loaded only when editing matching paths (e.g. `lib/ui/**`, `lib/data/**`).
-- **Model Decision** — loaded on demand when relevant to the task.
+How Antigravity loads them:
+- **Rules (`always_on`)** — lightweight cross-cutting constraints (`01`, `13`, `16`) loaded every session.
+- **Rules (`glob`)** — auto-loaded only when editing matching paths (e.g. `lib/ui/**`, `lib/data/**`).
+- **Rules (`model_decision`)** — loaded when relevant to the current task.
+- **Skills (`SKILL.md`)** — loaded on demand when running a multi-step workflow or setup procedure.
 
-## Rules Overview
+## Rules Overview (`rules/`)
 
 | File | Trigger | Summary |
 | :--- | :--- | :--- |
@@ -44,12 +46,17 @@ Each file includes YAML frontmatter (`trigger`, `globs`, `description`) so Antig
 | [`11-model-mapping-error-handling.md`](rules/11-model-mapping-error-handling.md) | Glob (data/domain/error) | DTO → Domain mapping, conditional Local Entities, sealed `Failure` + `Either` |
 | [`12-testing-naming-style-ci.md`](rules/12-testing-naming-style-ci.md) | Model Decision | Layer-boundary CI check, test mirroring, formatting/lint rules |
 | [`13-must-not-do.md`](rules/13-must-not-do.md) | Always On | Core guardrails and forbidden patterns |
-| [`14-agent-checklist.md`](rules/14-agent-checklist.md) | Model Decision | End-to-end step-by-step checklist for adding a new feature |
 | [`15-analysis-options.md`](rules/15-analysis-options.md) | Model Decision | Standard `analysis_options.yaml` (`very_good_analysis`) |
 | [`16-naming-conventions.md`](rules/16-naming-conventions.md) | Always On | File, class, Cubit/BLoC, repository, and DTO naming rules |
-| [`17-logger-initialization.md`](rules/17-logger-initialization.md) | Model Decision | `flutter_remote_logging` startup order, DI, and local-only loggers |
-| [`18-auth-setup.md`](rules/18-auth-setup.md) | Model Decision | Classic JWT auth, `fresh_dio` token refresh, `AuthGuard`, and `LoginCubit` |
+
+## Skills Overview (`skills/`)
+
+| Skill | Summary |
+| :--- | :--- |
+| [`add-flutter-feature`](skills/add-flutter-feature/SKILL.md) | End-to-end checklist for adding a new feature or API endpoint (includes [`check_layer_boundaries.sh`](skills/add-flutter-feature/scripts/check_layer_boundaries.sh)) |
+| [`setup-jwt-auth`](skills/setup-jwt-auth/SKILL.md) | Classic JWT auth setup with `fresh_dio`, `flutter_secure_storage`, `AuthGuard`, and `LoginCubit` |
+| [`setup-remote-logging`](skills/setup-remote-logging/SKILL.md) | `flutter_remote_logging` startup order, `@preResolve` DI wiring, and local-only loggers |
 
 ## Customizing for Your Project
 
-This repository is meant as a starting point. Edit [`rules/02-tech-stack.md`](rules/02-tech-stack.md) if your project uses different packages, and remove or adapt optional guides (such as `17-logger-initialization.md` or `18-auth-setup.md`) to match your backend and architecture.
+This repository is meant as a starting point. Edit [`rules/02-tech-stack.md`](rules/02-tech-stack.md) if your project uses different packages, and remove or adapt optional skills (such as `setup-remote-logging` or `setup-jwt-auth`) to match your backend and architecture.

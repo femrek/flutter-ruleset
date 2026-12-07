@@ -9,7 +9,7 @@ globs: "lib/**/bloc/**, **/*_bloc.dart, **/*_cubit.dart, **/*_state.dart"
 ### 🔄 Rule 3: BLoC / State Management Rules (`flutter_bloc`)
 
 1. **One Cubit per Feature / Complex Screen**: Keep state management scoped to the feature folder (`lib/ui/features/<feature>/viewmodel/`). **Always use `Cubit` instead of `Bloc`** unless you have a strict requirement for event stream transformations (like `debounce` or `switchMap`), which is rare.
-2. **Global Auth State**: Global authentication state must use a `Cubit` (`LoginCubit`) and be placed in `lib/ui/core/bloc/login/`. It should be provided at the app's global scope (`AppRoot`), injected via GetIt (`@lazySingleton`), and orchestrate domain use cases (`LoginUseCase`, `CheckAuthSessionStatusUseCase`, `LogoutUseCase`). See `18-auth-setup.md`.
+2. **Global Auth State**: Global authentication state must use a `Cubit` (`LoginCubit`) and be placed in `lib/ui/core/bloc/login/`. It should be provided at the app's global scope (`AppRoot`), injected via GetIt (`@lazySingleton`), and orchestrate domain use cases (`LoginUseCase`, `CheckAuthSessionStatusUseCase`, `LogoutUseCase`). See the `setup-jwt-auth` skill.
 3. **Immutable States**: States MUST be immutable (use `freezed`).
 4. **Always use UseCases between Cubits and Repositories**: Cubits MUST NEVER inject or call Repositories directly. Always create and inject a `UseCase` to act as an intermediary (even if it just forwards the call to the repository).
     * **How to create a UseCase:** Define a class in `lib/domain/use_cases/`, inject the required repository interfaces via the constructor, and expose a single `call(...)` method that executes the logic. Annotate the class with `@injectable` for DI (see `05-dependency-injection.md` for an example).

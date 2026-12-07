@@ -1,18 +1,19 @@
 ---
-trigger: model_decision
-description: "When working with authentication, JWT tokens, token refresh, route guards, or login state"
+name: setup-jwt-auth
+description: >-
+  Complete setup guide for classic JWT authentication (access + refresh tokens)
+  using dart_network_layer, dio, fresh_dio, flutter_secure_storage, AuthRepository,
+  auth UseCases, AuthGuard, and LoginCubit. Use this skill when scaffolding or
+  modifying authentication, token refresh, route guards, or login state.
 ---
-> **Suggested Antigravity activation:** Model Decision — `when working with authentication, JWT tokens, token refresh, route guards, or login state`. Set this in the Customizations panel for this rule file.
 
----
-
-## 18. Classic JWT Authentication Setup
+# Classic JWT Authentication Setup
 
 This project uses **classic JWT authentication** (access + refresh tokens issued directly by the backend API). The architecture follows Clean Architecture: Domain UseCases orchestrate authentication, Repositories call auth endpoints via `dart_network_layer` / `dio` and persist tokens in `flutter_secure_storage`, and `fresh_dio` handles automatic Bearer token injection and 401 refresh.
 
 ---
 
-### 1. Architectural Overview
+## 1. Architectural Overview
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -45,9 +46,9 @@ This project uses **classic JWT authentication** (access + refresh tokens issued
 
 ---
 
-### 2. Domain Contracts & Use Cases
+## 2. Domain Contracts & Use Cases
 
-#### 2.1 Repository Contract (`lib/domain/repositories/auth_repository.dart`)
+### 2.1 Repository Contract (`lib/domain/repositories/auth_repository.dart`)
 
 ```dart
 abstract class AuthRepository {
@@ -63,7 +64,7 @@ abstract class AuthRepository {
 }
 ```
 
-#### 2.2 Dual-Tier Authentication Check
+### 2.2 Dual-Tier Authentication Check
 
 1. **Local Authentication (`isLocallyAuthenticated`)**:
    - Fast, offline-friendly check verifying whether a stored token exists in `FlutterSecureStorage`.
@@ -72,7 +73,7 @@ abstract class AuthRepository {
    - Inspects the JWT `exp` claim; if expired, proactively calls `refreshSession()` using the stored refresh token.
    - **Used on app startup** by `LoginCubit.checkAuthStatus()`.
 
-#### 2.3 Domain Use Cases (`lib/domain/use_cases/auth/`)
+### 2.3 Domain Use Cases (`lib/domain/use_cases/auth/`)
 
 Every auth interaction goes through a dedicated `@injectable` UseCase:
 - `CheckLocalAuthStatusUseCase` → used by `AuthGuard`.
@@ -83,15 +84,15 @@ Every auth interaction goes through a dedicated `@injectable` UseCase:
 
 ---
 
-### 3. Data Layer Architecture
+## 3. Data Layer Architecture
 
-#### 3.1 Token Storage (`lib/data/repositories/secure_token_storage.dart`)
+### 3.1 Token Storage (`lib/data/repositories/secure_token_storage.dart`)
 
 - Implements `fresh_dio`'s `TokenStorage<JwtToken>` backed by `FlutterSecureStorage`.
 - Annotated with `@lazySingleton`.
 - Persists `access_token` and `refresh_token` via `read()`, `write()`, and `delete()`.
 
-#### 3.2 Session Refresher (`lib/data/repositories/session_refresher.dart`)
+### 3.2 Session Refresher (`lib/data/repositories/session_refresher.dart`)
 
 - Annotated with `@lazySingleton`.
 - Uses a **separate, unauthenticated `Dio` instance** (without the `Fresh` interceptor, to avoid refresh recursion) to call `POST /auth/refresh` with the stored `refresh_token`.
@@ -100,7 +101,7 @@ Every auth interaction goes through a dedicated `@injectable` UseCase:
   - On permanent rejection (e.g. HTTP 401/403 from `/auth/refresh`), throw `AuthRevokedFailure`.
   - On transient network errors (offline/timeout), throw `NetworkFailure` — do **not** clear stored tokens.
 
-#### 3.3 Auth Repository Implementation (`lib/data/repositories/auth_repository_impl.dart`)
+### 3.3 Auth Repository Implementation (`lib/data/repositories/auth_repository_impl.dart`)
 
 - Annotated with `@LazySingleton(as: AuthRepository)` with `LoggerMixin<AuthRepositoryImpl>`.
 - **Reactive Auth State (`authStateChanges`)**: maps `_fresh.authenticationStatus` to `Stream<bool>`.
@@ -110,7 +111,7 @@ Every auth interaction goes through a dedicated `@injectable` UseCase:
 
 ---
 
-### 4. Network Interceptor (`lib/di/modules/network_module.dart`)
+## 4. Network Interceptor (`lib/di/modules/network_module.dart`)
 
 `fresh_dio` injects the `Authorization: Bearer <token>` header and intercepts HTTP 401 responses:
 
@@ -146,7 +147,7 @@ abstract class NetworkModule with LoggerMixin<NetworkModule> {
 
 ---
 
-### 5. Route Guarding & Global Auth State
+## 5. Route Guarding & Global Auth State
 
 - **`AuthGuard`** (`lib/routing/guards/auth_guard.dart`, `@singleton`): injects `CheckLocalAuthStatusUseCase` (never a Repository or `SecureTokenStorage`). Redirects unauthenticated users to `LoginRoute` (see `07-navigation-routing.md`).
 - **`LoginCubit`** (`lib/ui/core/bloc/login/login_cubit.dart`, `@lazySingleton`):

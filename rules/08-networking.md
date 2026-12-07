@@ -112,4 +112,4 @@ class UserRepositoryImpl with LoggerMixin<UserRepositoryImpl> implements UserRep
    - Domain repository interfaces (`Future<Either<Failure, User>>`) remain completely decoupled from `dio` and `dart_network_layer`.
 
 5. **Authentication & Token Lifecycle:**
-   All JWT authentication architecture, `SessionRefresher`, `SecureTokenStorage`, auth UseCases, route guarding, and `LoginCubit` are detailed in `18-auth-setup.md`.
+   All JWT authentication architecture, `SessionRefresher`, `SecureTokenStorage`, auth UseCases, route guarding, and `LoginCubit` are detailed in the `setup-jwt-auth` skill.
