@@ -1,8 +1,9 @@
 # Flutter Architecture & Coding Ruleset
 
-A modular Flutter Clean Architecture ruleset and skill pack for AI coding agents (built for Antigravity's `.agents/rules/` and `.agents/skills/` with progressive disclosure, and easy to adapt for Cursor, Windsurf, or Claude Code).
+A modular Flutter Clean Architecture ruleset and skill pack for AI coding agents. Built for **Antigravity** (`.agents/rules/` + `.agents/skills/`) with progressive disclosure, and easy to adapt for **Cursor**, **Windsurf**, or **Claude Code**.
 
-Passive coding constraints live in `rules/` (scoped with `always_on`, `glob`, or `model_decision` frontmatter), while multi-step workflows and setup runbooks live in `skills/` so they are loaded only on demand.
+- **`rules/`** — Passive coding standards and layer constraints scoped by frontmatter (`always_on`, `glob`, `model_decision`), so the agent only loads rules relevant to the files being edited.
+- **`skills/`** — Multi-step workflows and setup runbooks (`SKILL.md` + helper scripts) loaded on demand.
 
 ## Reference Stack
 
@@ -13,21 +14,61 @@ Passive coding constraints live in `rules/` (scoped with `always_on`, `glob`, or
 - **Config, i18n & Logging:** `envied`, `slang`, `flutter_remote_logging`
 - **Auth:** Classic JWT (access + refresh tokens via `flutter_secure_storage` and `fresh_dio`)
 
-## Usage
+---
 
-Copy `rules/` and `skills/` into your Flutter project's `.agents/` directory:
+## Installation & Usage
+
+### 1. Antigravity (Per-Project — Recommended)
+
+Clone this repo and copy `rules/` and `skills/` into your Flutter project's `.agents/` directory:
 
 ```bash
+git clone https://github.com/femrek/flutter-ruleset.git /tmp/flutter-ruleset
+
+# Run from your Flutter project root:
 mkdir -p .agents/rules .agents/skills
-cp rules/*.md .agents/rules/
-cp -r skills/* .agents/skills/
+cp /tmp/flutter-ruleset/rules/*.md .agents/rules/
+cp -r /tmp/flutter-ruleset/skills/* .agents/skills/
 ```
 
-How Antigravity loads them:
-- **Rules (`always_on`)** — lightweight cross-cutting constraints (`01`, `13`, `16`) loaded every session.
-- **Rules (`glob`)** — auto-loaded only when editing matching paths (e.g. `lib/ui/**`, `lib/data/**`).
-- **Rules (`model_decision`)** — loaded when relevant to the current task.
-- **Skills (`SKILL.md`)** — loaded on demand when running a multi-step workflow or setup procedure.
+Commit `.agents/` to version control so your whole team shares the same rules.
+
+**How Antigravity applies them automatically:**
+- **`always_on` rules (`01`, `13`, `16`)** — Lightweight cross-cutting guardrails loaded on every session.
+- **`glob` rules (`04`–`11`)** — Loaded only when editing matching paths (e.g. `lib/ui/**`, `lib/data/**`).
+- **`model_decision` rules (`02`, `03`, `12`, `15`)** — Loaded automatically when relevant to your prompt.
+- **Skills (`SKILL.md`)** — Loaded on demand when you ask the agent to run a workflow or setup procedure.
+
+### 2. Antigravity (Global — All Projects)
+
+To apply these rules and skills across all local workspaces:
+
+```bash
+mkdir -p ~/.gemini/config/rules ~/.gemini/config/skills
+cp /tmp/flutter-ruleset/rules/*.md ~/.gemini/config/rules/
+cp -r /tmp/flutter-ruleset/skills/* ~/.gemini/config/skills/
+```
+
+### 3. Other AI Agents (Cursor, Windsurf, Claude Code)
+
+- **Cursor / Windsurf:** Copy `rules/*.md` into `.cursor/rules/` or `.windsurf/rules/` (adjusting YAML frontmatter keys if needed).
+- **Claude Code / Generic `AGENTS.md`:** Reference the files in `rules/` and `skills/` from your project's `CLAUDE.md` or `AGENTS.md`.
+
+### 4. Example Prompts & Boundary Check
+
+Once installed, prompt your agent naturally — it will automatically pull in matching rules and skills:
+
+- *"Add a new `orders` feature with a `GET /orders` endpoint."* → triggers `add-flutter-feature` skill + layer/BLoC/widget rules.
+- *"Set up classic JWT authentication with login, refresh, and route guarding."* → triggers `setup-jwt-auth` skill.
+- *"Wire up `flutter_remote_logging` in `main.dart` and DI."* → triggers `setup-remote-logging` skill.
+
+You can also run the bundled layer-boundary check script locally or in CI:
+
+```bash
+./.agents/skills/add-flutter-feature/scripts/check_layer_boundaries.sh
+```
+
+---
 
 ## Rules Overview (`rules/`)
 
@@ -56,6 +97,8 @@ How Antigravity loads them:
 | [`add-flutter-feature`](skills/add-flutter-feature/SKILL.md) | End-to-end checklist for adding a new feature or API endpoint (includes [`check_layer_boundaries.sh`](skills/add-flutter-feature/scripts/check_layer_boundaries.sh)) |
 | [`setup-jwt-auth`](skills/setup-jwt-auth/SKILL.md) | Classic JWT auth setup with `fresh_dio`, `flutter_secure_storage`, `AuthGuard`, and `LoginCubit` |
 | [`setup-remote-logging`](skills/setup-remote-logging/SKILL.md) | `flutter_remote_logging` startup order, `@preResolve` DI wiring, and local-only loggers |
+
+---
 
 ## Customizing for Your Project
 
